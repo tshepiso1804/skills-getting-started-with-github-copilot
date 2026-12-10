@@ -12,7 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // Clear loading message
       activitiesList.innerHTML = "";
-      activitySelect.replaceChildren(activitySelect.options[0]);
 
       // Populate activities list
       Object.entries(activities).forEach(([name, details]) => {
@@ -21,84 +20,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const spotsLeft = details.max_participants - details.participants.length;
 
-        const title = document.createElement("h4");
-        title.textContent = name;
-
-        const description = document.createElement("p");
-        description.textContent = details.description;
-
-        const schedule = document.createElement("p");
-        schedule.innerHTML = "<strong>Schedule:</strong> ";
-        schedule.append(details.schedule);
-
-        const availability = document.createElement("p");
-        availability.innerHTML = "<strong>Availability:</strong> ";
-        availability.append(`${spotsLeft} spots left`);
-
-        const participantsHeading = document.createElement("h5");
-        participantsHeading.textContent = "Participants";
-
-        const participantsList = document.createElement("ul");
-        participantsList.className = "participant-list";
-        if (details.participants.length === 0) {
-          const emptyItem = document.createElement("li");
-          emptyItem.className = "empty-participants";
-          emptyItem.textContent = "No participants yet";
-          participantsList.appendChild(emptyItem);
-        } else {
-          details.participants.forEach((email) => {
-            const participant = document.createElement("li");
-
-            const participantEmail = document.createElement("span");
-            participantEmail.textContent = email;
-
-            const removeButton = document.createElement("button");
-            removeButton.type = "button";
-            removeButton.className = "participant-remove";
-            removeButton.setAttribute("aria-label", `Unregister ${email} from ${name}`);
-            removeButton.innerHTML = `
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" />
-              </svg>
-            `;
-            removeButton.addEventListener("click", async () => {
-              removeButton.disabled = true;
-              try {
-                const response = await fetch(
-                  `/activities/${encodeURIComponent(name)}/signup?email=${encodeURIComponent(email)}`,
-                  { method: "DELETE" }
-                );
-                const result = await response.json();
-
-                if (!response.ok) {
-                  throw new Error(result.detail || "Failed to unregister participant.");
-                }
-
-                await fetchActivities();
-                messageDiv.textContent = result.message;
-                messageDiv.className = "success";
-                messageDiv.classList.remove("hidden");
-              } catch (error) {
-                messageDiv.textContent = error.message || "Failed to unregister participant.";
-                messageDiv.className = "error";
-                messageDiv.classList.remove("hidden");
-                console.error("Error unregistering participant:", error);
-              }
-            });
-
-            participant.append(participantEmail, removeButton);
-            participantsList.appendChild(participant);
-          });
-        }
-
-        activityCard.append(
-          title,
-          description,
-          schedule,
-          availability,
-          participantsHeading,
-          participantsList
-        );
+        activityCard.innerHTML = `
+          <h4>${name}</h4>
+          <p>${details.description}</p>
+          <p><strong>Schedule:</strong> ${details.schedule}</p>
+          <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
+        `;
 
         activitiesList.appendChild(activityCard);
 
@@ -135,7 +62,6 @@ document.addEventListener("DOMContentLoaded", () => {
         messageDiv.textContent = result.message;
         messageDiv.className = "success";
         signupForm.reset();
-        await fetchActivities();
       } else {
         messageDiv.textContent = result.detail || "An error occurred";
         messageDiv.className = "error";
